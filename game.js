@@ -1,5 +1,5 @@
 // Reglas de Caravana Canela. Sin red: solo estado y jugadas validadas.
-const { randomInt } = require('crypto');
+const randomInt = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const BOAT = 'camello';
 const GOODS = ['perla', 'ambar', 'coral', 'te', 'cacao', 'madera'];
 const PRECIOUS = ['perla', 'ambar', 'coral'];

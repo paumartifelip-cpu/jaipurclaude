@@ -32,10 +32,10 @@ for (let n = 0; n < 5000; n++) {
 }
 console.log(`Reglas OK: 5000 partidas, ${rounds} rondas, ${swaps} cambios`);
 (async () => {
-  const port = 3900 + R(90), s = spawn('node', ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: port } });
+  const base = process.env.URL, port = 3900 + R(90), s = !base && spawn('node', ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: port } });
   try {
-    await new Promise(r => s.stdout.once('data', r));
-    const c = async (r, b) => { const x = await fetch(`http://localhost:${port}/api/${r}`, { method: 'POST', body: JSON.stringify(b) }); return [x.status, await x.json()]; };
+    if (s) await new Promise(r => s.stdout.once('data', r));
+    const c = async (r, b) => { const x = await fetch(`${base || 'http://localhost:' + port}/api/${r}`, { method: 'POST', body: JSON.stringify(b) }); return [x.status, await x.json()]; };
     const [, a] = await c('sit', { who: 0 }), [, b] = await c('sit', { who: 1 });
     assert.equal((await c('sit', { who: 2 }))[0], 400);
     assert.equal((await c('state', { token: 'x' }))[0], 403); assert.equal((await c('state', {}))[0], 403);
@@ -52,5 +52,5 @@ console.log(`Reglas OK: 5000 partidas, ${rounds} rondas, ${swaps} cambios`);
     const [, again] = await c('sit', { who: 0 });
     assert((await c('state', again))[1].game); assert.equal((await c('state', a))[0], 403);
     console.log('Servidor OK: listo, turnos, doble clic y cartas ocultas');
-  } finally { s.kill(); }
+  } finally { if (s) s.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

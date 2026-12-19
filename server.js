@@ -1,42 +1,8 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
-const { randomUUID } = require('crypto');
-const G = require('./game');
+const { newTable, api } = require('./table');
 const PORT = process.env.PORT || 3456;
 const HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
-// Una sola mesa con dos sitios fijos.
-const table = { v: 1, game: null, seats: ['Pau', 'Michelle'].map(name => ({ name, token: null, ready: false, seen: 0 })) };
-const fail = (m, code = 400) => { const e = new Error(m); e.user = true; e.code = code; throw e; };
-
-function api(route, b) {
-  if (route === 'sit') {
-    if (b.who !== 0 && b.who !== 1) fail('Elige Pau o Michelle.');
-    const s = table.seats[b.who];
-    // Volver a tocar el nombre recupera el sitio, aunque sea desde otro móvil.
-    s.token = randomUUID();
-    s.seen = Date.now();
-    return { token: s.token };
-  }
-  const p = typeof b.token === 'string' ? table.seats.findIndex(s => s.token === b.token) : -1;
-  if (p < 0) fail('Elige tu nombre para entrar.', 403);
-  const me = table.seats[p], op = table.seats[1 - p];
-  me.seen = Date.now();
-  if (route === 'ready') {
-    if (!table.game && !me.ready) {
-      me.ready = true;
-      if (op.ready) table.game = G.newMatch();
-      table.v++;
-    }
-  } else if (route === 'move' || route === 'next') {
-    if (!table.game) fail('La partida no ha empezado.');
-    // Si la versión no coincide (doble clic, pantalla vieja) se ignora y se devuelve lo actual.
-    if (b.v === table.v) {
-      if (route === 'move') G.play(table.game, p, b.move || {}); else G.next(table.game);
-      table.v++;
-    }
-  } else if (route !== 'state') fail('No existe.', 404);
-  return { v: table.v, names: [me.name, op.name], ready: [me.ready, op.ready],
-    opOnline: Date.now() - op.seen < 15000, game: table.game && G.view(table.game, p) };
-}
+const table = newTable();
 
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
@@ -55,9 +21,9 @@ const server = http.createServer((req, res) => {
   req.on('end', () => {
     try {
       let b;
-      try { b = JSON.parse(body); } catch { fail('Petición no válida.'); }
-      if (!b || typeof b !== 'object') fail('Petición no válida.');
-      send(200, api(url.slice(5), b));
+      try { b = JSON.parse(body); } catch { /* se rechaza abajo */ }
+      if (!b || typeof b !== 'object') return send(400, { error: 'Petición no válida.' });
+      send(200, api(table, url.slice(5), b));
     } catch (e) {
       if (!e.user) console.error(e);
       send(e.user ? e.code || 400 : 500, { error: e.user ? e.message : 'Error del servidor.' });
