@@ -31,7 +31,7 @@ const server = http.createServer((req, res) => {
   });
 });
 server.listen(PORT, () => {
-  console.log(`Caravana Canela: http://localhost:${PORT}`);
+  console.log(`Dos Camellos: http://localhost:${PORT}`);
   for (const n of Object.values(os.networkInterfaces()).flat())
     if (n.family === 'IPv4' && !n.internal) console.log(`En tu misma wifi: http://${n.address}:${PORT}`);
 });

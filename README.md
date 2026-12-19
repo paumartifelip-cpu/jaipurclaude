@@ -1,4 +1,4 @@
-# Caravana Canela
+# Dos Camellos
 
 Juego de comercio online para dos personas. Solo necesita Node 20 o superior, sin instalar nada más.
 

@@ -1,4 +1,4 @@
-// Reglas de Caravana Canela. Sin red: solo estado y jugadas validadas.
+// Reglas de Dos Camellos. Sin red: solo estado y jugadas validadas.
 const randomInt = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const BOAT = 'camello';
 const GOODS = ['perla', 'ambar', 'coral', 'te', 'cacao', 'madera'];
